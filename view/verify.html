@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecMouse - Human Verification</title>
+  <link rel="stylesheet" href="verify.css">
+  
+  <!-- MediaPipe Face Detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="verify-container">
+    <!-- Header -->
+    <div class="header">
+      <h1 class="logo">SecMouse</h1>
+      <p class="subtitle">HUMAN VERIFICATION</p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="content">
+      <!-- Video Section -->
+      <div class="video-section">
+        <div class="video-wrapper">
+          <video id="video" autoplay playsinline></video>
+          <canvas id="overlay"></canvas>
+          
+          <!-- Status Overlay -->
+          <div class="status-overlay" id="statusOverlay">
+            <div class="spinner"></div>
+            <p id="statusText">Initializing camera...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Section -->
+      <div class="instructions-section">
+        <div class="instruction-card">
+          <div class="instruction-icon">�</div>
+          <div class="instruction-content">
+            <h3>Camera Access Required</h3>
+            <p>Please allow camera access to continue</p>
+          </div>
+        </div>
+
+        <div class="instruction-card" id="faceCard">
+          <div class="instruction-icon" id="faceIcon">⏳</div>
+          <div class="instruction-content">
+            <h3 id="faceTitle">Face Detection</h3>
+            <p id="faceStatus">Waiting for face...</p>
+          </div>
+        </div>
+
+        <div class="instruction-card">
+          <div class="instruction-icon">🔒</div>
+          <div class="instruction-content">
+            <h3>Privacy Protected</h3>
+            <p>Processed locally, never stored</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-container">
+      <div class="progress-label">
+        <span>Verification Progress</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-bar-container">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </div>
+
+    <!-- Proceed Button -->
+    <button id="proceedBtn" class="proceed-btn" disabled>
+      <span class="btn-text">PROCEED TO SECMOUSE</span>
+      <span class="btn-arrow">→</span>
+    </button>
+  </div>
+
+  <!-- Verification Script -->
+  <script type="module" src="../dist/src/verify.js"></script>
+</body>
+</html>

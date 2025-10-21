@@ -66,7 +66,7 @@ function createWindow(): void {
     console.log('[Main] Window hidden - continuing background operation');
   });
 
-  // Load the loading/splash page first
+  // Load the loading page first
   mainWindow.loadFile(path.join(__dirname, '..', '..', 'view', 'loading.html'));
 
   // Open DevTools in development

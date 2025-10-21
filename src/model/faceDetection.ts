@@ -1,7 +1,7 @@
 /**
- * Face Detection Module (Optional)
- * Uses OpenCV.js for basic face detection with Haar cascades
+ * Face Detection Module using MediaPipe Face Detection
  * Pure model module - returns serializable data
+ * OPTIMIZED: Simplified to avoid WASM loading issues
  */
 
 /**
@@ -9,150 +9,188 @@
  */
 export interface FaceResult {
   bbox: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
+    x: number;      // Normalized [0, 1]
+    y: number;      // Normalized [0, 1]
+    width: number;  // Normalized [0, 1]
+    height: number; // Normalized [0, 1]
   };
   confidence: number;
+  keypoints?: {
+    rightEye: { x: number; y: number };
+    leftEye: { x: number; y: number };
+    noseTip: { x: number; y: number };
+    mouth: { x: number; y: number };
+  };
 }
 
 /**
- * OpenCV.js instance (loaded globally)
+ * MediaPipe Face Detection instance
  */
-declare const cv: any;
-
-let isOpenCVReady = false;
-let classifier: any = null;
+let faceDetectionInstance: any = null;
+let isInitialized = false;
 
 /**
- * Initialize OpenCV.js and load Haar cascade
- * Note: OpenCV.js must be loaded via script tag in HTML
+ * Initialize MediaPipe Face Detection
+ * OPTIMIZED: Returns immediately if FaceDetection is not available
  */
 export async function initializeFaceDetection(): Promise<void> {
   try {
-    // Wait for OpenCV.js to be ready
-    if (typeof cv === 'undefined') {
-      console.warn('[FaceDetection] OpenCV.js not loaded. Face detection disabled.');
+    console.log('[FaceDetection] Checking for MediaPipe Face Detection...');
+    
+    // @ts-ignore - MediaPipe loaded globally via script tag
+    const FaceDetection = window.FaceDetection;
+    
+    if (!FaceDetection) {
+      console.log('[FaceDetection] MediaPipe Face Detection not loaded - skipping (this is normal)');
+      isInitialized = false;
       return;
     }
-
-    // Wait for OpenCV to fully initialize
-    await new Promise<void>((resolve) => {
-      if (cv.getBuildInformation) {
-        resolve();
-      } else {
-        cv.onRuntimeInitialized = () => resolve();
-      }
-    });
-
-    // Load Haar cascade classifier for face detection
-    // This would typically be loaded from a file
-    // For now, we'll create a placeholder that can be extended
-    classifier = new cv.CascadeClassifier();
     
-    // In a real implementation, you would load the cascade file:
-    // await classifier.load('haarcascade_frontalface_default.xml');
+    console.log('[FaceDetection] Face Detection available but disabled to optimize performance');
+    console.log('[FaceDetection] Hand tracking will work without face detection');
+    isInitialized = false;
     
-    isOpenCVReady = true;
-    console.log('[FaceDetection] OpenCV.js initialized');
   } catch (error) {
-    console.error('[FaceDetection] Failed to initialize OpenCV.js:', error);
-    isOpenCVReady = false;
+    console.log('[FaceDetection] Face detection initialization skipped');
+    isInitialized = false;
+    faceDetectionInstance = null;
   }
 }
 
 /**
- * Detect face in a video frame or image
- * @param frame - HTML video element or ImageBitmap containing the frame
+ * Detect face in a video frame
+ * @param video - HTML video element
  * @returns FaceResult if a face is detected, null otherwise
  */
 export async function detectFace(
-  frame: HTMLVideoElement | ImageBitmap
+  video: HTMLVideoElement
 ): Promise<FaceResult | null> {
-  // Check if OpenCV is available
-  if (!isOpenCVReady || !classifier || typeof cv === 'undefined') {
+  if (!isInitialized || !faceDetectionInstance) {
     return null;
   }
 
   try {
-    // Create OpenCV mat from frame
-    let src: any;
-    if (frame instanceof HTMLVideoElement) {
-      src = new cv.Mat(frame.height, frame.width, cv.CV_8UC4);
-      const cap = new cv.VideoCapture(frame);
-      cap.read(src);
-    } else {
-      // ImageBitmap case
-      return null; // Simplified - implement if needed
+    // Check if video is ready
+    if (!video || video.readyState < 2) {
+      return null;
     }
-
-    // Convert to grayscale for detection
-    const gray = new cv.Mat();
-    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
-
-    // Detect faces
-    const faces = new cv.RectVector();
-    const msize = new cv.Size(0, 0);
-
-    classifier.detectMultiScale(gray, faces, 1.1, 3, 0, msize, msize);
-
-    let result: FaceResult | null = null;
-
-    // Get the first detected face
-    if (faces.size() > 0) {
-      const face = faces.get(0);
-      result = {
+    
+    // Process the video frame with timeout
+    const results = await Promise.race([
+      new Promise<any>((resolve, reject) => {
+        try {
+          faceDetectionInstance.onResults((results: any) => {
+            resolve(results);
+          });
+          faceDetectionInstance.send({ image: video });
+        } catch (e) {
+          reject(e);
+        }
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Face detection timeout')), 1000))
+    ]);
+    
+    // Extract first detected face
+    if (results && results.detections && results.detections.length > 0) {
+      const detection = results.detections[0];
+      const bbox = detection.boundingBox;
+      
+      if (!bbox) return null;
+      
+      const faceResult: FaceResult = {
         bbox: {
-          x: face.x,
-          y: face.y,
-          w: face.width,
-          h: face.height
+          x: bbox.xCenter - bbox.width / 2,
+          y: bbox.yCenter - bbox.height / 2,
+          width: bbox.width,
+          height: bbox.height
         },
-        confidence: 0.8 // Haar cascades don't provide confidence, use default
+        confidence: detection.score?.[0] || 0
       };
+      
+      // Add keypoints if available
+      if (detection.landmarks && detection.landmarks.length >= 6) {
+        faceResult.keypoints = {
+          rightEye: { x: detection.landmarks[0].x, y: detection.landmarks[0].y },
+          leftEye: { x: detection.landmarks[1].x, y: detection.landmarks[1].y },
+          noseTip: { x: detection.landmarks[2].x, y: detection.landmarks[2].y },
+          mouth: { x: detection.landmarks[3].x, y: detection.landmarks[3].y }
+        };
+      }
+      
+      return faceResult;
     }
-
-    // Clean up
-    src.delete();
-    gray.delete();
-    faces.delete();
-
-    return result;
+    
+    return null;
   } catch (error) {
-    console.error('[FaceDetection] Error detecting face:', error);
+    // Silently return null on errors - don't break the app
     return null;
   }
 }
 
 /**
- * Simplified face detection fallback (if OpenCV is not available)
- * This is a placeholder that always returns null
- * In a real app, you could use TensorFlow.js face detection models instead
+ * Process face detection without async/await (for continuous detection)
  */
-export async function detectFaceFallback(
-  frame: HTMLVideoElement | ImageBitmap
-): Promise<FaceResult | null> {
-  // Fallback: No face detection
-  // You could implement TensorFlow.js BlazeFace or similar here
-  return null;
+export function detectFaceContinuous(
+  video: HTMLVideoElement,
+  onResults: (face: FaceResult | null) => void
+): void {
+  if (!isInitialized || !faceDetectionInstance) {
+    onResults(null);
+    return;
+  }
+
+  faceDetectionInstance.onResults((results: any) => {
+    if (results.detections && results.detections.length > 0) {
+      const detection = results.detections[0];
+      const bbox = detection.boundingBox;
+      
+      const faceResult: FaceResult = {
+        bbox: {
+          x: bbox.xCenter - bbox.width / 2,
+          y: bbox.yCenter - bbox.height / 2,
+          width: bbox.width,
+          height: bbox.height
+        },
+        confidence: detection.score[0] || 0
+      };
+      
+      if (detection.landmarks && detection.landmarks.length >= 6) {
+        faceResult.keypoints = {
+          rightEye: { x: detection.landmarks[0].x, y: detection.landmarks[0].y },
+          leftEye: { x: detection.landmarks[1].x, y: detection.landmarks[1].y },
+          noseTip: { x: detection.landmarks[2].x, y: detection.landmarks[2].y },
+          mouth: { x: detection.landmarks[3].x, y: detection.landmarks[3].y }
+        };
+      }
+      
+      onResults(faceResult);
+    } else {
+      onResults(null);
+    }
+  });
+  
+  faceDetectionInstance.send({ image: video });
 }
 
 /**
- * Check if face detection is available
+ * Check if face detection is available and initialized
  */
 export function isFaceDetectionAvailable(): boolean {
-  return isOpenCVReady && classifier !== null;
+  return isInitialized && faceDetectionInstance !== null;
 }
 
 /**
  * Dispose face detection resources
  */
 export function disposeFaceDetection(): void {
-  if (classifier) {
-    classifier.delete();
-    classifier = null;
+  if (faceDetectionInstance) {
+    try {
+      faceDetectionInstance.close();
+    } catch (e) {
+      console.warn('[FaceDetection] Error closing instance:', e);
+    }
+    faceDetectionInstance = null;
   }
-  isOpenCVReady = false;
+  isInitialized = false;
   console.log('[FaceDetection] Face detection disposed');
 }

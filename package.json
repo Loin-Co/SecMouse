@@ -24,5 +24,8 @@
   },
   "optionalDependencies": {
     "robotjs": "^0.6.0"
+  },
+  "dependencies": {
+    "@mediapipe/face_detection": "^0.4.1646425229"
   }
 }

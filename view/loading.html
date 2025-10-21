@@ -312,20 +312,65 @@
       }
     });
 
+    // Load MediaPipe scripts dynamically
+    function loadMediaPipeScripts() {
+      return new Promise((resolve, reject) => {
+        // Load camera_utils first
+        const cameraUtilsScript = document.createElement('script');
+        cameraUtilsScript.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js';
+        cameraUtilsScript.crossOrigin = 'anonymous';
+        
+        cameraUtilsScript.onload = () => {
+          console.log('[Loading] camera_utils loaded');
+          
+          // Then load drawing_utils
+          const drawingUtilsScript = document.createElement('script');
+          drawingUtilsScript.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js';
+          drawingUtilsScript.crossOrigin = 'anonymous';
+          
+          drawingUtilsScript.onload = () => {
+            console.log('[Loading] drawing_utils loaded');
+            
+            // Finally load hands
+            const handsScript = document.createElement('script');
+            handsScript.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js';
+            handsScript.crossOrigin = 'anonymous';
+            
+            handsScript.onload = () => {
+              console.log('[Loading] hands.js loaded');
+              
+              // Verify Hands is available
+              if (typeof window.Hands !== 'undefined') {
+                console.log('[Loading] MediaPipe Hands confirmed available');
+                resolve();
+              } else {
+                reject(new Error('MediaPipe Hands failed to initialize'));
+              }
+            };
+            
+            handsScript.onerror = () => reject(new Error('Failed to load hands.js'));
+            document.head.appendChild(handsScript);
+          };
+          
+          drawingUtilsScript.onerror = () => reject(new Error('Failed to load drawing_utils.js'));
+          document.head.appendChild(drawingUtilsScript);
+        };
+        
+        cameraUtilsScript.onerror = () => reject(new Error('Failed to load camera_utils.js'));
+        document.head.appendChild(cameraUtilsScript);
+      });
+    }
+
     async function initialize() {
       try {
         console.log('[Loading] Starting initialization sequence...');
         
-        // Step 1: Check MediaPipe loaded
-        updateProgress(10, 'Loading MediaPipe libraries...', 'Checking CDN scripts');
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        if (typeof window.Hands === 'undefined') {
-          throw new Error('MediaPipe Hands library not loaded. Please check your internet connection and try again.');
-        }
-
-        console.log('[Loading] MediaPipe Hands detected:', typeof window.Hands);
-        updateProgress(30, 'MediaPipe loaded successfully', 'Hands detection ready');
+        // Step 1: Load MediaPipe CDN Scripts
+        updateProgress(10, 'Loading MediaPipe libraries...', 'Downloading hand tracking models');
+        await loadMediaPipeScripts();
+        
+        console.log('[Loading] MediaPipe scripts loaded');
+        updateProgress(30, 'MediaPipe loaded successfully', 'Hand tracking ready');
         await new Promise(resolve => setTimeout(resolve, 300));
 
         // Step 2: Check camera permissions
@@ -355,26 +400,55 @@
           throw new Error('Camera access denied or unavailable. Please allow camera permission in your browser/system settings and try again.');
         }
 
-        // Step 3: Verify MediaPipe Camera utilities
-        updateProgress(85, 'Verifying MediaPipe components...', 'Checking Camera utilities');
+        // Step 3: Initialize MediaPipe Hands to verify everything works
+        updateProgress(75, 'Initializing hand tracking...', 'Setting up MediaPipe Hands');
+        
+        try {
+          const hands = new window.Hands({
+            locateFile: (file) => {
+              return `https://unpkg.com/@mediapipe/hands@0.4/${file}`;
+            }
+          });
+          
+          await hands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+          });
+          
+          console.log('[Loading] MediaPipe Hands instance created and configured');
+          
+          // Store initialization flag
+          sessionStorage.setItem('mediapipe_initialized', 'true');
+          
+          updateProgress(85, 'Hand tracking ready', 'MediaPipe initialized');
+          await new Promise(resolve => setTimeout(resolve, 300));
+        } catch (handsError) {
+          console.error('[Loading] Hands initialization error:', handsError);
+          throw new Error('Failed to initialize hand tracking. Please check your internet connection.');
+        }
+
+        // Step 4: Verify MediaPipe Camera utilities
+        updateProgress(92, 'Verifying camera utilities...', 'Final checks');
         
         if (typeof window.Camera === 'undefined') {
           throw new Error('MediaPipe Camera utilities not loaded. Please check your internet connection.');
         }
         
         console.log('[Loading] MediaPipe Camera detected:', typeof window.Camera);
-        await new Promise(resolve => setTimeout(resolve, 300));
+        await new Promise(resolve => setTimeout(resolve, 200));
 
-        // Step 4: Complete
-        updateProgress(100, 'Initialization complete!', 'Launching application...');
+        // Step 5: Complete
+        updateProgress(100, 'Initialization complete!', 'Launching verification...');
         await new Promise(resolve => setTimeout(resolve, 500));
 
         // Mark as successful
         initializationSuccessful = true;
-        console.log('[Loading] Initialization successful! Navigating to main app...');
+        console.log('[Loading] Initialization successful! Navigating to verification...');
 
-        // Navigate to main application
-        window.location.href = 'index.html';
+        // Navigate to verification page
+        window.location.href = 'verify.html';
 
       } catch (error) {
         console.error('[Loading] Initialization failed:', error);

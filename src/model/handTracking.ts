@@ -72,9 +72,9 @@ export async function initializeHands(
     console.log('[HandTracking] STEP C: Creating Hands instance...');
     handsInstance = new Hands({
       locateFile: (file: string) => {
-        const url = `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
-        console.log('[HandTracking] Locating file:', file, '→', url);
-        return url;
+        // Use unpkg CDN - better for WASM binary files
+        console.log('[HandTracking] Locating file:', file);
+        return `https://unpkg.com/@mediapipe/hands@0.4/${file}`;
       }
     });
     console.log('[HandTracking] STEP D: Hands instance created ✓');

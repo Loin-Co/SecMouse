@@ -6,6 +6,7 @@
   "include": [
     "src/model/**/*",
     "src/viewmodel/**/*",
+    "src/verify.ts",
     "src/types.d.ts"
   ]
 }

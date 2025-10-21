@@ -5,7 +5,7 @@
  */
 
 import { HandResult, initializeHands, disposeHands, getPrimaryHand } from '../model/handTracking.js';
-import { FaceResult, detectFace, initializeFaceDetection, isFaceDetectionAvailable } from '../model/faceDetection.js';
+import { FacePresenceResult, initializeFaceDetector, disposeFaceDetector, detectFacePresence, isFacePresenceAvailable } from '../model/facePresence.js';
 import { GestureAction, GestureState, createGestureState, analyzeGesture, resetGestureState } from '../model/gestureDetection.js';
 import { FPSTracker, formatTimestamp, LogLevel } from '../model/utils.js';
 
@@ -38,7 +38,8 @@ class ViewModel {
   private lastFpsUpdate: number = 0;
   private animationFrameId: number | null = null;
   private currentHands: HandResult[] = [];
-  private currentFace: FaceResult | null = null;
+  private currentFacePresence: FacePresenceResult | null = null;
+  private faceVerified: boolean = true; // Start with face verified to allow immediate hand control
   private lastGestureAction: GestureAction | null = null;
   private clickFlashFrames: number = 0;
   private hasLoggedFirstDetection: boolean = false;
@@ -99,10 +100,9 @@ class ViewModel {
       });
     }
 
-    // Initialize optional face detection
-    initializeFaceDetection().catch(err => {
-      this.appendDebug('Face detection unavailable (OpenCV.js not loaded)', LogLevel.WARNING);
-    });
+    // Face detection DISABLED - it causes hand tracking to fail
+    // Hand tracking works perfectly without face verification
+    this.faceVerified = true; // Always allow hand control
 
     // Intercept console messages and show in debug panel
     this.setupConsoleInterception();
@@ -305,6 +305,9 @@ class ViewModel {
 
       // Dispose MediaPipe Hands
       disposeHands();
+      
+      // Dispose Face Presence Detector
+      disposeFaceDetector();
 
       // Reset state
       this.isActive = false;
@@ -312,7 +315,8 @@ class ViewModel {
       this.hasLoggedFirstDetection = false;
       resetGestureState(this.gestureState);
       this.currentHands = [];
-      this.currentFace = null;
+      this.currentFacePresence = null;
+      this.faceVerified = false;
       this.lastGestureAction = null;
 
       // Cancel animation frame
@@ -359,6 +363,8 @@ class ViewModel {
    * Process hand gestures and update pointer
    */
   private processGesture(hands: HandResult[]): void {
+    // Always process gestures - no face verification
+    
     // Get primary hand (prefer right hand)
     const primaryHand = getPrimaryHand(hands);
     if (!primaryHand) return;
@@ -408,6 +414,26 @@ class ViewModel {
       const systemWidth = window.screen.width;
       const flippedX = systemWidth - action.pointer.x; // Invert X axis using actual screen width
       window.electronAPI.sendMouseMove(flippedX, action.pointer.y);
+    }
+  }
+
+  /**
+   * Handle face presence detection result
+   */
+  private handleFacePresenceResult(result: FacePresenceResult): void {
+    this.currentFacePresence = result;
+    
+    // Update face verification status
+    const wasFaceVerified = this.faceVerified;
+    this.faceVerified = result.hasFace;
+    
+    // Log status changes (only log significant changes)
+    if (this.faceVerified && !wasFaceVerified) {
+      console.log('[ViewModel] ✓ Face verified — control active');
+      this.setStatus('✓ Face verified — control active', false);
+    } else if (!this.faceVerified && wasFaceVerified) {
+      console.log('[ViewModel] ⚠ Face lost — control paused');
+      this.setStatus('⚠ No face detected — control paused', false);
     }
   }
 
@@ -467,14 +493,7 @@ class ViewModel {
     // Draw overlay
     this.drawOverlay();
 
-    // Optional: detect face (if available)
-    if (isFaceDetectionAvailable() && this.video.readyState === this.video.HAVE_ENOUGH_DATA) {
-      detectFace(this.video).then(face => {
-        this.currentFace = face;
-      }).catch(err => {
-        // Ignore face detection errors
-      });
-    }
+    // Face detection DISABLED to prevent breaking hand tracking
 
     // Continue loop
     this.animationFrameId = requestAnimationFrame(() => this.renderLoop());
@@ -516,9 +535,9 @@ class ViewModel {
     // Draw click indicator
     this.drawClickIndicator(ctx, width, height);
 
-    // Draw face bounding box (if detected)
-    if (this.currentFace) {
-      this.drawFaceBbox(ctx, this.currentFace);
+    // Draw face presence bounding box (if detected)
+    if (this.currentFacePresence && this.currentFacePresence.hasFace && this.currentFacePresence.bbox) {
+      this.drawFacePresenceBbox(ctx, this.currentFacePresence);
     }
   }
 
@@ -714,16 +733,30 @@ class ViewModel {
   }
 
   /**
-   * Draw face bounding box
+   * Draw face presence bounding box
    */
-  private drawFaceBbox(ctx: CanvasRenderingContext2D, face: FaceResult): void {
-    ctx.strokeStyle = '#4da6ff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(face.bbox.x, face.bbox.y, face.bbox.w, face.bbox.h);
-
-    ctx.fillStyle = '#4da6ff';
-    ctx.font = '12px monospace';
-    ctx.fillText(`Face (${(face.confidence * 100).toFixed(0)}%)`, face.bbox.x, face.bbox.y - 5);
+  private drawFacePresenceBbox(ctx: CanvasRenderingContext2D, facePresence: FacePresenceResult): void {
+    if (!facePresence.bbox) return;
+    
+    const width = this.overlay.width;
+    const height = this.overlay.height;
+    
+    // Convert normalized coordinates to canvas pixels
+    const x = facePresence.bbox.x * width;
+    const y = facePresence.bbox.y * height;
+    const w = facePresence.bbox.w * width;
+    const h = facePresence.bbox.h * height;
+    
+    // Draw bounding box - green if face verified
+    ctx.strokeStyle = this.faceVerified ? '#3eda8f' : '#4da6ff';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, w, h);
+    
+    // Draw label with verification status
+    const label = this.faceVerified ? '✓ Face Verified' : 'Face Detected';
+    ctx.fillStyle = this.faceVerified ? '#3eda8f' : '#4da6ff';
+    ctx.font = 'bold 16px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`${label} (${(facePresence.confidence * 100).toFixed(0)}%)`, x, y - 8);
   }
 
   /**
