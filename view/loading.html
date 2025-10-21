@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecMouse - Loading...</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0d0d0d 0%, #1a1a1a 100%);
+      color: #e0e0e0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .loading-container {
+      text-align: center;
+      max-width: 500px;
+      padding: 40px;
+    }
+
+    .logo {
+      font-size: 48px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #3eda8f 0%, #2ab575 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 20px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      color: #808080;
+      margin-bottom: 40px;
+      letter-spacing: 2px;
+    }
+
+    .loading-bar-container {
+      width: 100%;
+      height: 6px;
+      background: #1a1a1a;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .loading-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #3eda8f 0%, #2ab575 50%, #3eda8f 100%);
+      background-size: 200% 100%;
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.3s ease;
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .status-text {
+      font-size: 14px;
+      color: #3eda8f;
+      margin-bottom: 10px;
+      min-height: 20px;
+    }
+
+    .status-details {
+      font-size: 12px;
+      color: #666;
+      font-family: 'Consolas', 'Courier New', monospace;
+      min-height: 16px;
+    }
+
+    .error-message {
+      color: #ff4d4d;
+      font-size: 14px;
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(255, 77, 77, 0.1);
+      border-radius: 8px;
+      border-left: 3px solid #ff4d4d;
+      display: none;
+    }
+
+    /* Error Popup Modal */
+    .error-popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .error-popup.show {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .error-popup-content {
+      background: #1a1a1a;
+      border: 2px solid #ff4d4d;
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 450px;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(255, 77, 77, 0.3);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(50px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .error-icon {
+      font-size: 60px;
+      margin-bottom: 20px;
+    }
+
+    .error-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: #ff4d4d;
+      margin-bottom: 15px;
+    }
+
+    .error-description {
+      font-size: 14px;
+      color: #b0b0b0;
+      line-height: 1.6;
+      margin-bottom: 25px;
+    }
+
+    .error-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+    }
+
+    .error-button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .retry-button {
+      background: #3eda8f;
+      color: #0d0d0d;
+    }
+
+    .retry-button:hover {
+      background: #2ab575;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(62, 218, 143, 0.4);
+    }
+
+    .close-button {
+      background: transparent;
+      color: #808080;
+      border: 1px solid #404040;
+    }
+
+    .close-button:hover {
+      background: #262626;
+      color: #e0e0e0;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      margin: 30px auto;
+      border: 4px solid #1a1a1a;
+      border-top: 4px solid #3eda8f;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="loading-container">
+    <div class="logo">SecMouse</div>
+    <div class="subtitle">CAMERA VIRTUAL MOUSE</div>
+    
+    <div class="loading-bar-container">
+      <div class="loading-bar" id="loadingBar"></div>
+    </div>
+    
+    <div class="status-text" id="statusText">Initializing...</div>
+    <div class="status-details" id="statusDetails"></div>
+    
+    <div class="spinner" id="spinner"></div>
+    
+    <div class="error-message" id="errorMessage"></div>
+  </div>
+
+  <!-- Error Popup Modal -->
+  <div class="error-popup" id="errorPopup">
+    <div class="error-popup-content">
+      <div class="error-icon">⚠️</div>
+      <div class="error-title" id="popupErrorTitle">Initialization Failed</div>
+      <div class="error-description" id="popupErrorDescription">
+        An error occurred during initialization. Please check the details below.
+      </div>
+      <div class="error-buttons">
+        <button class="error-button retry-button" id="retryButton">Retry</button>
+        <button class="error-button close-button" id="closeButton">Close App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MediaPipe dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <script>
+    const loadingBar = document.getElementById('loadingBar');
+    const statusText = document.getElementById('statusText');
+    const statusDetails = document.getElementById('statusDetails');
+    const errorMessage = document.getElementById('errorMessage');
+    const spinner = document.getElementById('spinner');
+    const errorPopup = document.getElementById('errorPopup');
+    const popupErrorTitle = document.getElementById('popupErrorTitle');
+    const popupErrorDescription = document.getElementById('popupErrorDescription');
+    const retryButton = document.getElementById('retryButton');
+    const closeButton = document.getElementById('closeButton');
+
+    let progress = 0;
+    let initializationSuccessful = false;
+
+    function updateProgress(percent, status, details = '') {
+      progress = percent;
+      loadingBar.style.width = percent + '%';
+      statusText.textContent = status;
+      statusDetails.textContent = details;
+      console.log(`[Loading] Progress: ${percent}% - ${status} - ${details}`);
+    }
+
+    function showError(title, message, detailedError = '') {
+      console.error('[Loading] Error:', title, message, detailedError);
+      
+      // Update inline error message
+      errorMessage.textContent = message;
+      errorMessage.style.display = 'block';
+      spinner.style.display = 'none';
+      statusText.textContent = 'Initialization Failed';
+      statusText.style.color = '#ff4d4d';
+
+      // Show popup modal
+      popupErrorTitle.textContent = title;
+      popupErrorDescription.textContent = message;
+      if (detailedError) {
+        popupErrorDescription.textContent += '\n\nDetails: ' + detailedError;
+      }
+      errorPopup.classList.add('show');
+    }
+
+    // Retry button handler
+    retryButton.addEventListener('click', () => {
+      console.log('[Loading] User clicked Retry');
+      window.location.reload();
+    });
+
+    // Close button handler
+    closeButton.addEventListener('click', () => {
+      console.log('[Loading] User clicked Close App');
+      if (window.electronAPI) {
+        // In Electron, close the window
+        window.close();
+      } else {
+        // In browser, just hide the popup
+        errorPopup.classList.remove('show');
+      }
+    });
+
+    async function initialize() {
+      try {
+        console.log('[Loading] Starting initialization sequence...');
+        
+        // Step 1: Check MediaPipe loaded
+        updateProgress(10, 'Loading MediaPipe libraries...', 'Checking CDN scripts');
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        if (typeof window.Hands === 'undefined') {
+          throw new Error('MediaPipe Hands library not loaded. Please check your internet connection and try again.');
+        }
+
+        console.log('[Loading] MediaPipe Hands detected:', typeof window.Hands);
+        updateProgress(30, 'MediaPipe loaded successfully', 'Hands detection ready');
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        // Step 2: Check camera permissions
+        updateProgress(50, 'Requesting camera access...', 'Please allow camera permission');
+        
+        try {
+          console.log('[Loading] Requesting camera access...');
+          const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            } 
+          });
+          
+          console.log('[Loading] Camera access granted. Stream:', stream);
+          
+          // Stop the test stream
+          stream.getTracks().forEach(track => {
+            console.log('[Loading] Stopping track:', track.label);
+            track.stop();
+          });
+          
+          updateProgress(70, 'Camera access granted', 'Camera ready');
+          await new Promise(resolve => setTimeout(resolve, 300));
+        } catch (camError) {
+          console.error('[Loading] Camera error:', camError);
+          throw new Error('Camera access denied or unavailable. Please allow camera permission in your browser/system settings and try again.');
+        }
+
+        // Step 3: Verify MediaPipe Camera utilities
+        updateProgress(85, 'Verifying MediaPipe components...', 'Checking Camera utilities');
+        
+        if (typeof window.Camera === 'undefined') {
+          throw new Error('MediaPipe Camera utilities not loaded. Please check your internet connection.');
+        }
+        
+        console.log('[Loading] MediaPipe Camera detected:', typeof window.Camera);
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        // Step 4: Complete
+        updateProgress(100, 'Initialization complete!', 'Launching application...');
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        // Mark as successful
+        initializationSuccessful = true;
+        console.log('[Loading] Initialization successful! Navigating to main app...');
+
+        // Navigate to main application
+        window.location.href = 'index.html';
+
+      } catch (error) {
+        console.error('[Loading] Initialization failed:', error);
+        initializationSuccessful = false;
+        
+        // Show error popup with details
+        showError(
+          'Initialization Failed',
+          error.message,
+          error.stack ? error.stack.split('\n')[0] : ''
+        );
+      }
+    }
+
+    // Start initialization when page loads
+    window.addEventListener('load', () => {
+      setTimeout(initialize, 500);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "detection": {
+    "maxHands": 2,
+    "modelComplexity": 1,
+    "minDetectionConfidence": 0.7,
+    "minTrackingConfidence": 0.5
+  },
+  "pointer": {
+    "smoothingAlpha": 0.3,
+    "screenMarginX": 0.1,
+    "screenMarginY": 0.1,
+    "velocityClickThreshold": 0.02
+  },
+  "gesture": {
+    "pinchDistanceThreshold": 0.05,
+    "clickDebounceMs": 350,
+    "twoFingerMinDistance": 0.08
+  },
+  "ui": {
+    "fpsUpdateIntervalMs": 500,
+    "overlayStrokeWidth": 2,
+    "pointerRadius": 8
+  },
+  "nativeMouse": {
+    "enabled": true,
+    "useRobotjs": false
+  }
+}

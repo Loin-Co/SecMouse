@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecMouse - Camera Virtual Mouse</title>
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- MediaPipe dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Left Panel: Live Footage -->
+    <div class="left-panel">
+      <div class="panel-header">
+        <h2>Live Footage</h2>
+      </div>
+      <div class="video-container">
+        <!-- Webcam video feed -->
+        <video id="video" autoplay playsinline></video>
+        <!-- Overlay canvas for drawing landmarks and pointer -->
+        <canvas id="overlay"></canvas>
+      </div>
+    </div>
+
+    <!-- Right Panel: Debug, Status, Controls -->
+    <div class="right-panel">
+      <!-- Debug Log Panel -->
+      <div class="debug-panel">
+        <div class="panel-header">
+          <h3>Debug Log</h3>
+        </div>
+        <div id="debug" class="debug-content">
+          <p class="debug-message">Application started. Press Start to begin detection.</p>
+        </div>
+      </div>
+
+      <!-- Status and Info Panel -->
+      <div class="info-panel">
+        <!-- Finger Status Display -->
+        <div style="margin: 8px 0; padding: 10px; background: #0d0d0d; border-radius: 6px; border: 1px solid #333;">
+          <div style="margin-bottom: 6px; color: #3eda8f; font-weight: bold; font-size: 11px; text-transform: uppercase;">
+            Finger Status
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-family: 'Consolas', monospace; font-size: 11px;">
+            <div>
+              <span style="color: #888;">👍</span>
+              <span id="thumbStatus" style="color: #3eda8f; font-weight: bold; margin-left: 5px;">0</span>
+            </div>
+            <div>
+              <span style="color: #888;">☝️</span>
+              <span id="indexStatus" style="color: #3eda8f; font-weight: bold; margin-left: 5px;">0</span>
+            </div>
+            <div>
+              <span style="color: #888;">🖕</span>
+              <span id="middleStatus" style="color: #3eda8f; font-weight: bold; margin-left: 5px;">0</span>
+            </div>
+            <div>
+              <span style="color: #888;">💍</span>
+              <span id="ringStatus" style="color: #3eda8f; font-weight: bold; margin-left: 5px;">0</span>
+            </div>
+            <div>
+              <span style="color: #888;">🤙</span>
+              <span id="pinkyStatus" style="color: #3eda8f; font-weight: bold; margin-left: 5px;">0</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="info-row">
+          <span class="info-label">Start Time:</span>
+          <span id="startTime" class="info-value">--</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Status:</span>
+          <span id="status" class="info-value status-idle">Idle</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">FPS:</span>
+          <span id="fps" class="info-value">0</span>
+        </div>
+      </div>
+
+      <!-- Control Buttons -->
+      <div class="controls-panel">
+        <button id="startStopBtn" class="btn-primary">Start</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Type definitions for Electron API -->
+  <script>
+    // TypeScript will see these types via viewmodel
+    window.electronAPI = window.electronAPI || {};
+    
+    // Test if ANY JavaScript is running
+    console.log('===== INLINE SCRIPT RUNNING =====');
+    console.log('Document ready state:', document.readyState);
+    console.log('Video element:', document.getElementById('video'));
+    console.log('Debug div:', document.getElementById('debug'));
+    
+    // Add a test message to debug panel
+    document.addEventListener('DOMContentLoaded', () => {
+      console.log('===== DOMContentLoaded FIRED =====');
+      const debugDiv = document.getElementById('debug');
+      if (debugDiv) {
+        debugDiv.innerHTML = '<div style="color: yellow; padding: 5px;">🟡 JavaScript is running - waiting for ViewModel...</div>';
+        console.log('Added test message to debug panel');
+      } else {
+        console.error('Debug div not found!');
+      }
+    });
+  </script>
+
+  <!-- Load the ViewModel as ES Module -->
+  <script type="module" src="../dist/src/viewmodel/viewmodel.js"></script>
+  
+  <!-- Also log when module loads -->
+  <script type="module">
+    console.log('===== MODULE SCRIPT TAG EXECUTING =====');
+    console.log('Module context available');
+  </script>
+</body>
+</html>

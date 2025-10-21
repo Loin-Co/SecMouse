@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ES2020"
+  },
+  "include": [
+    "src/model/**/*",
+    "src/viewmodel/**/*",
+    "src/types.d.ts"
+  ]
+}
